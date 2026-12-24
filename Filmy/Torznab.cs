@@ -1,0 +1,62 @@
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace Filmy;
+
+public class Torznab(Uri endpoint, string key, HttpClient http) : ICatalog
+{
+    public static Uri Validate(string address)
+    {
+        var url = new Uri(address, UriKind.Absolute);
+        if ((!url.IsLoopback || url.Scheme != "http") && url.Scheme != "https"
+            || url.UserInfo != "" || url.Query != "" || url.Fragment != "")
+            throw new ArgumentException();
+        return url;
+    }
+
+    public async Task<List<Film>> Search(string query, CancellationToken token)
+    {
+        if (query.Length == 0) return [];
+        var url = new UriBuilder(endpoint) {
+            Query = $"t=search&cat=2000&limit=50&apikey={Uri.EscapeDataString(key)}&q={Uri.EscapeDataString(query)}"
+        }.Uri;
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        await response.Content.LoadIntoBufferAsync(4_000_000, token);
+        using var data = await response.Content.ReadAsStreamAsync(token);
+        return Parse(data, endpoint);
+    }
+
+    public static List<Film> Parse(Stream data, Uri endpoint)
+    {
+        using var reader = XmlReader.Create(data, new XmlReaderSettings {
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 4_000_000 });
+        var xml = XDocument.Load(reader);
+        if (xml.Root?.Element("channel") == null || xml.Descendants("error").Any()) throw new InvalidDataException();
+        List<Film> list = [];
+        foreach (var item in xml.Descendants("item"))
+        {
+            var raw = item.Element("title")?.Value.Trim();
+            var link = (string?)item.Element("enclosure")?.Attribute("url") ?? item.Element("link")?.Value;
+            if (string.IsNullOrEmpty(raw) || string.IsNullOrWhiteSpace(link) ||
+                !Uri.TryCreate(endpoint, link, out var url) || url.Scheme is not ("magnet" or "http" or "https")) continue;
+            if (url.Scheme != "magnet" && url.GetLeftPart(UriPartial.Authority) != endpoint.GetLeftPart(UriPartial.Authority)) continue;
+            list.Add(Describe(raw, url.AbsoluteUri));
+        }
+        return list.DistinctBy(x => x.Source).Take(50).ToList();
+    }
+
+    public static Film Describe(string raw, string source)
+    {
+        var title = Regex.Replace(raw, @"[._]+", " ");
+        var year = Regex.Match(title, @"\b(?:19|20)\d{2}\b").Value;
+        bool Has(string pattern) => Regex.IsMatch(title, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var quality = Has(@"\b(2160p|4k|uhd)\b") ? "4K" : Has(@"\b(1080[pi]|720p|hd)\b") ? "HD" : "";
+        var language = Has(@"\b(cz|cs|cze)[ -]?(sub|tit)|české titulky") ? "České titulky" :
+            Has(@"\b(cz|cs|cze)[ -]?dab|český dabing") ? "Český dabing" :
+            Has(@"\b(cz|cze)\b") ? "Čeština" : "";
+        var name = Regex.Split(title, @"\b((?:19|20)\d{2}|2160p|1080[pi]|720p|4k|uhd|hd|cz|cze|czdab|czsub|web|bluray|bdrip|dvdrip|x26[45])\b", RegexOptions.IgnoreCase)[0].Trim(' ', '-', '(', '[');
+        return new(name.Length == 0 ? title : name, string.Join("   •   ", new[] {year, quality, language}.Where(s => s != "")), source);
+    }
+}
