@@ -16,6 +16,7 @@ public partial class Home : Window
     readonly StackPanel main = new() { Spacing = 20 };
     readonly TextBlock notice = Label("", 20, Muted);
     readonly Button searchTab, libraryTab;
+    readonly Grid searchRow;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(35) };
     readonly Downloads? downloads;
@@ -50,6 +51,7 @@ public partial class Home : Window
         Width = 1040; Height = 760; MinWidth = 740; MinHeight = 520;
         Background = Brush.Parse("#F2F5FB");
         FontSize = 22;
+        searchRow = Pair(query, ActionButton("Hledat", () => _ = Search()));
         searchTab = ActionButton("Hledat film", () => ShowPage(false));
         libraryTab = ActionButton("Moje filmy", () => ShowPage(true));
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12,
@@ -122,7 +124,7 @@ public partial class Home : Window
         libraryTab.Background = Brush.Parse(mine ? Blue : Ink);
         main.Children.Clear();
         main.Children.Add(Label(mine ? "Moje filmy" : "Na co se dnes podíváme?", 32, Ink, true));
-        if (!mine) main.Children.Add(Pair(query, ActionButton("Hledat", () => _ = Search())));
+        if (!mine) main.Children.Add(searchRow);
         main.Children.Add(notice);
         main.Children.Add(cards);
         RenderCards();

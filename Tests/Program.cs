@@ -15,6 +15,16 @@ if (home.GetVisualDescendants().OfType<Button>().Count(b => b.Content as string 
     throw new Exception("Filtr");
 Click("Stáhnout a pustit");
 Find("Smazat");
+for (int i = 0; i < 3; i++)
+{
+    Click("Hledat film");
+    Click("Hledat film");
+    if (home.GetVisualDescendants().OfType<TextBox>().Single().Text != "řeky")
+        throw new Exception("Po návratu se ztratil název filmu");
+    Find("Stáhnout a pustit");
+    Click("Moje filmy");
+    Find("Smazat");
+}
 home.Close();
 Console.WriteLine("OK: hledání a knihovna");
 using var feed = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
