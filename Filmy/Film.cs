@@ -19,6 +19,14 @@ public class Demo : ICatalog
 public class Movie(Film film)
 {
     public Film Film { get; } = film;
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public string Folder { get; set; } = "";
+    public string? Video { get; set; }
+    public MonoTorrent.Client.TorrentManager? Manager;
+    public MonoTorrent.ITorrentManagerFile? Track;
+    public CancellationTokenSource Cancel = new();
+    public Task? Work;
+    public bool Failed, AutoPlay;
     public double Percent;
     public string Message = "";
     public bool Ready => Percent >= 100;
