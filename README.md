@@ -2,6 +2,8 @@
 
 České domácí kino pro Windows 10/11 a Linux x64. Aplikace má dvě záložky, velké písmo, vestavěný přehrávač a ukázkový režim bez účtu. Nastavení se otevře přes **Ctrl + ,**.
 
+![Ukázka hledání v aplikaci Filmy](docs/ukazka.png)
+
 ## Pro babičku
 
 1. Na ploše otevři **Filmy**.

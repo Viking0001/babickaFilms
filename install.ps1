@@ -23,7 +23,8 @@
     }
     try {
         Write-Host 'Stahuji Filmy a prehravac...'
-        $sum = Invoke-RestMethod "$repo/Filmy-win-x64.zip.sha256"
+        Invoke-WebRequest -UseBasicParsing -Uri "$repo/Filmy-win-x64.zip.sha256" -OutFile "$tmp\checksum.txt"
+        $sum = Get-Content -LiteralPath "$tmp\checksum.txt" -Raw
         Get-FilmyArchive "$repo/Filmy-win-x64.zip" ($sum.Trim().Split(' ')[0]) $next
         if (!(Test-Path "$next\Filmy.exe")) { throw 'V balicku chybi Filmy.exe.' }
         Write-Host 'Pripravuji vyhledavani...'

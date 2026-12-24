@@ -176,7 +176,7 @@ public partial class Home : Window
                 info.Children.Add(new ProgressBar { Value = movie.Percent, Height = 16, Foreground = Brush.Parse(Blue) });
                 info.Children.Add(Label(Status(movie), 20));
             }
-            if (movie.Ready || (movie.Track != null && !movie.Failed && preparing != movie))
+            if ((movie.Ready && preparing != movie) || (movie.Track != null && !movie.Failed && preparing != movie))
                 actions.Children.Add(ActionButton("Přehrát", () => Play(movie), Green));
             if (movie.Failed)
                 actions.Children.Add(ActionButton("Zkusit znovu", () => Retry(movie)));
@@ -255,8 +255,11 @@ public partial class Home : Window
         if (config.Mock) { notice.Text = "Nejdřív vypněte ukázkový režim."; return; }
         try
         {
-            if (m.Manager != null) { notice.Text = "Zavřete a znovu otevřete Filmy."; return; }
-            if (m.Film.Source != "" && m.Folder != "")
+            m.Failed = false;
+            m.Message = "Obnovuji stahování…";
+            if (m.Work != null) await m.Work;
+            await downloads!.Detach(m);
+            if (m.Film.Source != "" && !File.Exists(Path.Combine(Settings.Root, m.Id + ".torrent")))
             {
                 await downloads!.Remove(m);
                 Start(m.Film);
@@ -266,7 +269,7 @@ public partial class Home : Window
             m.Message = "";
             m.Work = downloads!.Run(m, config);
         }
-        catch { notice.Text = "Stahování se nepodařilo obnovit."; }
+        catch { m.Failed = true; m.Message = "Stahování se nepodařilo obnovit."; }
     }
 
     string lastState = "";

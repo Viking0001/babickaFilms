@@ -121,18 +121,22 @@ public sealed class Downloads(string root, HttpClient http)
     public static bool IsVideo(string file) =>
         Path.GetExtension(file).ToLowerInvariant() is ".mkv" or ".avi" or ".mp4" or ".webm" or ".mov" or ".m4v";
 
+    public async Task Detach(Movie m)
+    {
+        if (m.Manager == null) return;
+        await m.Manager.StopAsync(TimeSpan.FromSeconds(4));
+        await client.Value.RemoveAsync(m.Manager);
+        m.Manager = null;
+        m.Track = null;
+    }
+
     public async Task Remove(Movie m)
     {
         m.Cancel.Cancel();
         if (m.Work != null) await m.Work;
         if (!m.Mock)
         {
-            if (m.Manager != null)
-            {
-                await m.Manager.StopAsync(TimeSpan.FromSeconds(4));
-                await client.Value.RemoveAsync(m.Manager);
-                m.Manager = null;
-            }
+            await Detach(m);
             if (Directory.Exists(m.Folder) && Path.GetFileName(m.Folder) == m.Id &&
                 !File.GetAttributes(m.Folder).HasFlag(FileAttributes.ReparsePoint))
                 Directory.Delete(m.Folder, true);
