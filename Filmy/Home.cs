@@ -30,12 +30,14 @@ public partial class Home : Window
     ICatalog catalog = new Demo();
     List<Film> results = [];
     CancellationTokenSource? request;
-    bool library;
+    bool library, browsing;
+    string searchStatus = "";
 
-    public Home(bool preview = false)
+    public Home(bool preview = false, ICatalog? previewCatalog = null)
     {
         movies = [];
-        if (!preview)
+        if (preview) catalog = previewCatalog ?? catalog;
+        else
         {
             try
             {
@@ -71,8 +73,7 @@ public partial class Home : Window
             if (broken) { notice.Text = "Nastavení se nepodařilo načíst. Zavolejte vnukovi."; return; }
             timer.Start();
             if (!preview) Resume();
-            if (catalog is Demo) await Search();
-            else await Connect();
+            await Search();
         };
         if (!preview) Closing += async (_, e) => {
             if (closed) return;
@@ -135,17 +136,33 @@ public partial class Home : Window
     {
         request?.Cancel();
         var current = request = new();
-        results.Clear(); cards.Children.Clear();
-        notice.Text = "Hledám filmy…";
+        var term = query.Text?.Trim() ?? "";
+        browsing = term.Length == 0;
+        results.Clear();
+        searchStatus = browsing ? "Načítám filmy…" : "Hledám filmy…";
+        if (!library) RenderCards();
         try
         {
-            var found = await catalog.Search(query.Text?.Trim() ?? "", current.Token);
-            if (current.IsCancellationRequested) return;
+            if (!config.Mock && Jackett.Local(config.Endpoint)) await jackett.Start();
+            current.Token.ThrowIfCancellationRequested();
+            current.CancelAfter(TimeSpan.FromSeconds(45));
+            var found = await catalog.Search(term, current.Token);
+            current.Token.ThrowIfCancellationRequested();
+            searchStatus = "";
             results = found;
             if (!library) RenderCards();
         }
-        catch (Exception) when (current.IsCancellationRequested) { }
-        catch { if (!library) notice.Text = "Filmy se nepodařilo najít. Zkontrolujte připojení nebo zavolejte vnukovi."; }
+        catch
+        {
+            if (current != request || closing) return;
+            searchStatus = "Filmy se nepodařilo načíst. Zkuste znovu tlačítko Hledat nebo zavolejte vnukovi.";
+            if (!library) RenderCards();
+        }
+        finally
+        {
+            if (request == current) request = null;
+            current.Dispose();
+        }
     }
 
     void RenderCards()
@@ -159,8 +176,16 @@ public partial class Home : Window
         }
         else
         {
+            if (searchStatus != "")
+            {
+                notice.Text = searchStatus;
+                return;
+            }
+            if (browsing && catalog is Torznab)
+                notice.Text = config.Endpoint.Contains("/indexers/sktorrent", StringComparison.OrdinalIgnoreCase)
+                    ? "Nově přidané filmy ze SKTorrentu" : "Nově přidané filmy";
             foreach (var f in results) AddCard(f, null);
-            if (results.Count == 0) cards.Children.Add(Label(string.IsNullOrWhiteSpace(query.Text) ? "Zadejte název filmu a stiskněte Hledat." : "Zkuste zadat jiný název filmu."));
+            if (results.Count == 0) cards.Children.Add(Label(browsing ? "Nové filmy teď nejsou k dispozici. Zkuste vyhledat film podle názvu." : "Zkuste zadat jiný název filmu."));
         }
     }
 
@@ -218,13 +243,6 @@ public partial class Home : Window
     void Configure()
     {
         catalog = config.Mock ? new Demo() : new Torznab(Torznab.Validate(config.Endpoint), config.Key, http);
-    }
-
-    async Task Connect()
-    {
-        if (config.Mock || !Jackett.Local(config.Endpoint)) return;
-        try { await jackett.Start(); }
-        catch { notice.Text = "Hledání není dostupné. Zavolejte vnukovi."; }
     }
 
     void Resume()

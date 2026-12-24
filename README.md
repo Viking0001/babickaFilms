@@ -7,7 +7,7 @@
 ## Pro babičku
 
 1. Na ploše otevři **Filmy**.
-2. Do **Hledat film** napiš název a stiskni **Hledat** nebo Enter.
+2. V **Hledat film** se po připojení zdroje objeví až 50 nově přidaných filmů. Pro konkrétní film napiš název a stiskni **Hledat** nebo Enter. Pro návrat k novinkám vymaž název a stiskni **Hledat**.
 3. Vyber **Stáhnout a pustit**. Film najdeš v **Moje filmy**. Jakmile bude připravený, sám se spustí. Když nechceš čekat, zvol **Pustit později**.
 4. Příště stačí **Moje filmy → Přehrát**. Tlačítko **Zpět** zavře přehrávač.
 5. **Smazat** vyžaduje potvrzení. Odstraní celý balíček filmu včetně titulků.

@@ -66,7 +66,6 @@ public partial class Home
         movies.RemoveAll(m => m.Mock);
         ShowPage(false);
         Resume();
-        await Connect();
-        if (config.Mock || !string.IsNullOrWhiteSpace(query.Text)) await Search();
+        await Search();
     }
 }

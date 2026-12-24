@@ -36,6 +36,31 @@ if (result.Name != "Výlet" || !result.Details.Contains("Český dabing") || !re
     throw new Exception("Torznab");
 Console.WriteLine("OK: Torznab");
 
+var source = new Fixture(System.Text.Encoding.UTF8.GetBytes("""
+<rss><channel>
+<item><title>Starší.2022.HD</title><link>/1</link><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate></item>
+<item><title>Novinka.2020.HD</title><link>/2</link><pubDate>Tue, 02 Jan 2024 10:00:00 GMT</pubDate></item>
+</channel></rss>
+"""));
+using var client = new HttpClient(source);
+var catalog = new Torznab(new Uri("https://example.invalid/api/v2.0/indexers/sktorrent/results/torznab/api"), "", client);
+home = new Home(true, catalog);
+home.Show();
+if (!source.Query.Contains("cat=2000") || source.Query.Contains("&q="))
+    throw new Exception("Při spuštění chybí dotaz na nové filmy");
+var titles = home.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)
+    .Where(t => t is "Novinka" or "Starší").ToArray();
+if (!titles.SequenceEqual(new[] { "Novinka", "Starší" })) throw new Exception("Řazení filmů podle přidání");
+var field = home.GetVisualDescendants().OfType<TextBox>().Single();
+field.Text = "Výlet";
+Click("Hledat");
+if (!source.Query.Contains("&q=" + Uri.EscapeDataString("Výlet"))) throw new Exception("Hledání filmu");
+field.Text = "   ";
+Click("Hledat");
+if (source.Query.Contains("&q=")) throw new Exception("Návrat k novinkám");
+home.Close();
+Console.WriteLine("OK: novinky ze SKTorrentu přes testovací Torznab");
+
 Task.Run(async () => {
     var root = Directory.CreateTempSubdirectory("filmy-tests").FullName;
     try
@@ -73,6 +98,10 @@ Task.Run(async () => {
 
 class Fixture(byte[] data) : HttpMessageHandler
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
-        Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
+    public string Query { get; private set; } = "";
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        Query = request.RequestUri!.Query;
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
+    }
 }

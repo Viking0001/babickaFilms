@@ -17,25 +17,31 @@ public class Torznab(Uri endpoint, string key, HttpClient http) : ICatalog
 
     public async Task<List<Film>> Search(string query, CancellationToken token)
     {
-        if (query.Length == 0) return [];
+        query = query.Trim();
         var url = new UriBuilder(endpoint) {
-            Query = $"t=search&cat=2000&limit=50&apikey={Uri.EscapeDataString(key)}&q={Uri.EscapeDataString(query)}"
+            Query = $"t=search&cat=2000&limit=50&apikey={Uri.EscapeDataString(key)}"
+                + (query.Length == 0 ? "" : "&q=" + Uri.EscapeDataString(query))
         }.Uri;
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();
         await response.Content.LoadIntoBufferAsync(4_000_000, token);
         using var data = await response.Content.ReadAsStreamAsync(token);
-        return Parse(data, endpoint);
+        return Parse(data, endpoint, query.Length == 0);
     }
 
-    public static List<Film> Parse(Stream data, Uri endpoint)
+    public static List<Film> Parse(Stream data, Uri endpoint, bool newestFirst = false)
     {
         using var reader = XmlReader.Create(data, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 4_000_000 });
         var xml = XDocument.Load(reader);
         if (xml.Root?.Element("channel") == null || xml.Descendants("error").Any()) throw new InvalidDataException();
         List<Film> list = [];
-        foreach (var item in xml.Descendants("item"))
+        var items = xml.Descendants("item");
+        if (newestFirst)
+            items = items.OrderByDescending(item =>
+                DateTimeOffset.TryParse(item.Element("pubDate")?.Value, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal, out var date) ? date : DateTimeOffset.MinValue);
+        foreach (var item in items)
         {
             var raw = item.Element("title")?.Value.Trim();
             var link = (string?)item.Element("enclosure")?.Attribute("url") ?? item.Element("link")?.Value;
