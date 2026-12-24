@@ -19,8 +19,9 @@ public partial class Home
 
     async void Manage()
     {
+        if (admin || login != null || closing) return;
         admin = true;
-        var dialog = new Window { Title = "Nastavení správce", Width = 710, Height = 720,
+        var dialog = new Window { Title = "Nastavení správce", Icon = this.Icon, Width = 710, Height = 720,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Margin = new(24), Spacing = 10 };
         var info = Label("", 18, "#92232A");
@@ -38,9 +39,17 @@ public partial class Home
         key.PasswordChar = '●';
         var folder = Input("Složka pro nové filmy", config.Destination);
         var rate = Input("Nejvyšší rychlost v KiB/s (0 bez omezení)", config.LimitKB.ToString());
+        var seed = new CheckBox { Content = "Sdílet filmy po stažení (seedovat)", IsChecked = config.SeedAfterDownload, FontSize = 18 };
+        panel.Children.Add(seed);
+        panel.Children.Add(Label("Sdílení se obnoví i po restartu. Při stahování se mohou části filmu sdílet vždy.", 16, Muted));
         var external = new CheckBox { Content = "Hotové filmy otevírat v systémovém přehrávači", IsChecked = config.Player == "System", FontSize = 18 };
         panel.Children.Add(external);
         panel.Children.Add(ActionButton("Otevřít místní Jackett", () => OpenJackett(info)));
+        if (sk.Connected)
+            panel.Children.Add(ActionButton("Zapomenout přihlášení na sktorrent.eu", () => {
+                try { sk.Forget(); dialog.Close(true); }
+                catch { info.Text = "Přihlášení se nepodařilo odstranit."; }
+            }, Muted));
         panel.Children.Add(info);
         panel.Children.Add(Pair(ActionButton("Zrušit", dialog.Close, Muted), ActionButton("Uložit", () => {
             try
@@ -51,7 +60,7 @@ public partial class Home
                     !int.TryParse(rate.Text, out int limit) || limit is < 0 or > 2000000) throw new ArgumentException();
                 Directory.CreateDirectory(folder.Text!);
                 var updated = new Settings { Endpoint = url.AbsoluteUri, Folder = folder.Text!, Key = key.Text!.Trim(),
-                    Mock = demo, Player = external.IsChecked == true ? "System" : "VLC", LimitKB = limit };
+                    Mock = demo, SeedAfterDownload = seed.IsChecked == true, Player = external.IsChecked == true ? "System" : "VLC", LimitKB = limit };
                 updated.Save();
                 config = updated;
                 dialog.Close(true);

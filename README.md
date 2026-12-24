@@ -1,6 +1,6 @@
 # Filmy
 
-České domácí kino pro Windows 10/11 a Linux x64. Aplikace má dvě záložky, velké písmo, vestavěný přehrávač a ukázkový režim bez účtu. Nastavení se otevře přes **Ctrl + ,**.
+České domácí kino pro Windows 10/11 a Linux x64. Aplikace má dvě záložky, velké písmo, přehrávač VLC a ukázkový režim bez účtu. Záložky najdeš vlevo nahoře. Aktivní záložka barevně navazuje na plochu pod ní. Nastavení otevřeš ozubeným kolečkem vpravo nahoře. Funguje i klávesová zkratka **Ctrl + ,**.
 
 ![Ukázka hledání v aplikaci Filmy](docs/ukazka.png)
 
@@ -9,8 +9,20 @@
 1. Na ploše otevři **Filmy**.
 2. V **Hledat film** se po připojení zdroje objeví až 50 nově přidaných filmů. Pro konkrétní film napiš název a stiskni **Hledat** nebo Enter. Pro návrat k novinkám vymaž název a stiskni **Hledat**.
 3. Vyber **Stáhnout a pustit**. Film najdeš v **Moje filmy**. Jakmile bude připravený, sám se spustí. Když nechceš čekat, zvol **Pustit později**.
-4. Příště stačí **Moje filmy → Přehrát**. Tlačítko **Zpět** zavře přehrávač.
+4. Příště stačí **Moje filmy → Přehrát**. Video se otevře ve VLC přes celou obrazovku. Mezerník pozastaví nebo obnoví přehrávání. Pro návrat do Filmů zavři VLC pomocí **Alt + F4**.
 5. **Smazat** vyžaduje potvrzení. Odstraní celý balíček filmu včetně titulků.
+
+V záložce **Hledat film** má rozestahovaný film světle modrou kartu s nápisem **Stahuje se**. Po dokončení se karta změní na zelenou a tlačítkem **Přehrát** můžeš film rovnou spustit.
+
+Velikost u názvu filmu udává objem celého balíčku včetně dalších souborů. Při stahování ji aplikace upřesní podle torrentu. Zbývající čas odhaduje podle rychlosti přenosu a při nulové rychlosti ho skryje.
+
+V nabídce **Řazení** můžeš seřadit zobrazené výsledky podle velikosti nebo dostupnosti oběma směry. Sloupky ukazují, kolik lidí sdílí celý film. Červená znamená 0–3, žlutá 4–10 a zelená 11 a více. Šedé sloupky značí neznámou dostupnost. Neznámé hodnoty jsou při řazení vždy poslední. U aktivních přenosů se ukazatel i řazení řídí počtem připojených seederů.
+
+Když zdroj hlásí nula seederů, karta zešedne a zobrazí **Nedostupný**. Přenos přesto můžeš spustit tlačítkem **Zkusit stáhnout**. Během stahování ukazuje MonoTorrent počet přímo připojených seederů. I při nule mohou části filmu poskytovat další uživatelé, kteří ještě nemají celý soubor. Už stažené filmy můžeš přehrávat dál.
+
+### Plakáty filmů
+
+Ve výsledcích i v knihovně se plakáty viditelných filmů načítají automaticky bez klíče API. Aplikace odešle název filmu službě Cinemeta, podle roku vybere odpovídající vydání a obrázek získá z images.metahub.space. Přihlášení ke SKTorrentu ani odkaz na torrent těmto službám neposílá. Náhledy uchovává v paměti po dobu běhu aplikace. Během načítání a při nedostupnosti plakátu se místo něj zobrazí ikona filmového pásu.
 
 ## Windows 10 a 11 (x64)
 
@@ -22,7 +34,7 @@ irm https://raw.githubusercontent.com/Viking0001/babickaFilms/main/install.ps1 |
 
 Alternativně stáhni [install.bat](https://github.com/Viking0001/babickaFilms/releases/latest/download/install.bat) a otevři dvojklikem. Příkaz i BAT spouštějí vzdálený kód. Před spuštěním můžeš [zkontrolovat skript](https://github.com/Viking0001/babickaFilms/blob/main/install.ps1). Vydání není podepsané certifikátem Windows.
 
-Instalátor stáhne poslední [vydání](https://github.com/Viking0001/babickaFilms/releases/latest) včetně .NET a libVLC a samostatný přenosný Jackett. Kontroluje SHA-256, připraví novou verzi v dočasné složce, vymění program v `%LOCALAPPDATA%\BabickaFilms\app` a vytvoří zástupce **Filmy**. Potřebuje internet a systémový PowerShell 5.1. Node.js, qBittorrent, VLC ani vývojové SDK se zvlášť neinstalují.
+Instalátor stáhne poslední [vydání](https://github.com/Viking0001/babickaFilms/releases/latest) včetně .NET, přenosný VLC od VideoLAN a samostatný Jackett. Kontroluje SHA-256, připraví novou verzi v dočasné složce, vymění program v `%LOCALAPPDATA%\BabickaFilms\app` a vytvoří zástupce **Filmy**. Potřebuje internet a systémový PowerShell 5.1. Node.js, qBittorrent, VLC ani vývojové SDK se zvlášť neinstalují.
 
 Konfigurace a SQLite jsou v `%APPDATA%\BabickaFilms`. Klíč chrání Windows DPAPI pro aktuální účet. Jackett používá vlastní nastavení v `%ProgramData%\Jackett`. Výchozí úložiště filmů je `%USERPROFILE%\Videos\Filmy`.
 
@@ -38,15 +50,16 @@ Skript vyžaduje curl. Pokud chybí VLC nebo xdg-user-dirs, použije sudo a apt.
 
 Program najdeš v `~/.local/share/babicka-films/app/Filmy`, data v `~/.config/BabickaFilms`, Jackett v `~/.config/Jackett` a filmy v `~/Videos/Filmy`. Cesty k datům respektují XDG. Na Linuxu je klíč v souboru s oprávněními 600, bez šifrování. Chraň celý uživatelský profil včetně záloh a metadat torrentů, která mohou obsahovat soukromé adresy.
 
-## První nastavení pro správce
+## První přihlášení
 
-Výchozí režim hledá přes místní [Jackett](https://github.com/Jackett/Jackett). Při prvním spuštění potřebuješ účet SKTorrentu.
+1. V záložce **Hledat film** klikni na **Přihlásit se na SKTorrent**.
+2. V samostatném okně se přihlas na **sktorrent.eu**. Po přihlášení se okno samo zavře a Filmy načtou novinky nebo výsledky rozepsaného hledání.
 
-1. Klikni na **Připojit SKTorrent**. V prohlížeči se otevře místní Jackett.
-2. V **Add Indexer** vyber **Sk-CzTorrent** pro sktorrent.eu nebo **SkTorrent.org** pro sktorrent.org. Přihlas se v Jackettu, ulož nastavení a vyzkoušej **Test**.
-3. Vrať se do aplikace, napiš název filmu a stiskni **Enter**. Každé potvrzení odešle nový dotaz přes Torznab. Prázdné pole zobrazí novinky.
+Aplikace použije Edge na Windows nebo Chromium či Chrome na Linuxu. Pokud je nenajde, při prvním přihlášení stáhne Chromium. Heslo zadáváš přímo na webu. Filmy ukládají relaci do `sktorrent.session` ve složce nastavení. Na Windows ji chrání DPAPI, na Linuxu je soubor nešifrovaný s oprávněním 600. V **Ctrl + ,** můžeš vybrat **Zapomenout přihlášení na sktorrent.eu**. Po vypršení relace se přihlas znovu.
 
-Pro výchozí místní adresu nech klíč prázdný. Aplikace načte klíč z místního nastavení Jackettu, zjistí připojenou doménu a při dostupnosti obou upřednostní sktorrent.eu. Klíč se v tomto režimu nekopíruje do konfigurace aplikace. Heslo zůstává v Jackettu.
+### Nastavení správce
+
+Výchozí adresa s prázdným klíčem používá uloženou relaci. Pokud chybí, aplikace zkusí už nastavený místní [Jackett](https://github.com/Jackett/Jackett). Pro účet na sktorrent.org otevři přes **Ctrl + , → Otevřít místní Jackett** a v **Add Indexer** nastav **SkTorrent.org**. Pokud máš v Jackettu obě domény, přednost má sktorrent.eu.
 
 Přes **Ctrl + ,** lze zvolit složku pro nové filmy, rychlost (0 bez omezení), systémový přehrávač nebo ukázkový režim bez účtu. Ten používá smyšlené filmy a simulované stahování. U starého výchozího profilu bez nastavené složky a klíče se automaticky zapne živé hledání. Pokud sis ukázkový režim uložil ručně, vypni ho v nastavení.
 
@@ -56,9 +69,9 @@ Přidej a otestuj indexer ve své službě. U Prowlarru použij Torznab URL konk
 
 ### Chování při stahování
 
-MonoTorrent upřednostňuje části potřebné pro přehrávání. Z vícesouborového balíčku se přehrává největší podporované video, stahuje se celý balíček. Sleduj volné místo. Plynulost závisí na rychlosti zdroje, dostupnosti částí a formátu. Pokud načtení trvá déle než dvě minuty, zkus **Přehrát** později. Při zavření se přenosy zastaví, po otevření se v ostrém režimu obnoví. Dokončené přenosy mohou do zavření sdílet data. Ověř pravidla zdroje včetně povolených klientů a požadované doby sdílení.
+MonoTorrent upřednostňuje části potřebné pro přehrávání. Z vícesouborového balíčku se přehrává největší podporované video, stahuje se celý balíček. Sleduj volné místo. Plynulost závisí na rychlosti zdroje, dostupnosti částí a formátu. Pokud načtení trvá déle než dvě minuty, zkus **Přehrát** později. Při zavření se přenosy zastaví, po otevření se v ostrém režimu obnoví. V **Ctrl + ,** je ve výchozím stavu zapnutá volba **Sdílet filmy po stažení (seedovat)**. Po spuštění aplikace se obnoví také sdílení hotových filmů s dostupnými metadaty. Když volbu vypneš a klikneš na **Uložit**, sdílení hotových filmů se zastaví. Rozestahované filmy se dál stahují a mohou přitom odesílat už stažené části. Po dokončení se jejich přenos zastaví. Ověř pravidla zdroje včetně povolených klientů a požadované doby sdílení.
 
-Vestavěný VLC podporuje MKV, AVI, MP4 a další formáty. Vedle videa preferuje české titulky jako `Film.cz.srt`, potom `Film.srt`. Pro české znaky použij UTF-8. Titulky stažené až během přehrávání načteš opětovným otevřením filmu. Systémový přehrávač používá vlastní nastavení titulků.
+Filmy spouštějí samostatný [VLC media player](https://github.com/videolan/vlc) s jeho vlastním ovládáním. Hotové video otevřou přímo, rozestahované přes místní HTTP stream MonoTorrentu na 127.0.0.1. Při sledování rozestahovaného filmu ponech aplikaci Filmy otevřenou. Vedle videa preferuje české titulky jako `Film.cz.srt`, potom `Film.srt`. Pro české znaky použij UTF-8. Titulky stažené až během přehrávání načteš opětovným otevřením filmu. Systémový přehrávač používá vlastní nastavení titulků.
 
 ## Aktualizace a odinstalace
 
@@ -68,7 +81,7 @@ Pro odinstalaci zavři Filmy, smaž zástupce na ploše a výše uvedenou složk
 
 ## Vývoj
 
-Použij .NET SDK 10. Na Linuxu je pro přehrávání potřeba systémový VLC. Na Windows dodává knihovny balíček VideoLAN.LibVLC.Windows. Z kořene repozitáře:
+Použij .NET SDK 10. Na Linuxu je pro přehrávání potřeba systémový VLC. Při vývoji na Windows nainstaluj VLC x64 do výchozí složky. Instalátor aplikace stahuje vlastní přenosnou kopii VLC. Z kořene repozitáře:
 
 ```bash
 dotnet restore
@@ -76,11 +89,13 @@ dotnet run --project Filmy
 dotnet run --project Tests
 ```
 
-Testovací program používá Avalonii bez obrazovky, vlastní XML a lokálně vytvořený torrent s testovacími daty. Nevyžaduje účet. Pro vývoj s vlastním Jackettem jej spusť zvlášť. Příklad konfigurace je v [config.example.json](config.example.json). Nikdy do repozitáře nekopíruj živou konfiguraci, databázi, odkazy ke stažení ani metadata.
+Online kontrolu plakátů spustíš příkazem `dotnet run --project Tests -- --posters`.
+
+Testovací program používá Avalonii bez obrazovky, vlastní XML a lokálně vytvořený torrent s testovacími daty. Nevyžaduje účet. Pro ověření obou cest přehrávání nastav proměnnou prostředí `FILMY_TEST_MKV` na cestu ke krátkému testovacímu MKV o délce 2 až 10 sekund. Pro vývoj s vlastním Jackettem jej spusť zvlášť. Příklad konfigurace je v [config.example.json](config.example.json). Nikdy do repozitáře nekopíruj živou konfiguraci, databázi, odkazy ke stažení ani metadata.
 
 - [Avalonia](https://github.com/AvaloniaUI/Avalonia) zajišťuje UI v C#.
 - Rozhraní `ICatalog` odděluje ukázková data od Torznab XML přes [Jackett](https://github.com/Jackett/Jackett) nebo [Prowlarr](https://github.com/Prowlarr/Prowlarr).
-- [MonoTorrent](https://github.com/alanmcgovern/monotorrent) řeší přenosy, Microsoft.Data.Sqlite knihovnu a [LibVLCSharp](https://github.com/videolan/libvlcsharp) přehrávání.
+- [MonoTorrent](https://github.com/alanmcgovern/monotorrent) řeší přenosy, Microsoft.Data.Sqlite knihovnu a [VLC](https://github.com/videolan/vlc) přehrávání.
 - GitHub Actions spouští testy na Windows a Linuxu. Tag ve tvaru `v1.0.0` spustí také `bash package.sh` a zveřejnění archivů a kontrolních součtů. Pro lokální sestavení balíčků použij Linux s nástroji zip, tar a sha256sum.
 
 Vlastní kód je pod [licencí MIT](LICENSE). Závislosti mají vlastní licence. Aplikace neposkytuje obsah ani účty. Používej ji pouze pro filmy, které smíš stahovat i sdílet, například vlastní zálohy nebo volně šiřitelné snímky.

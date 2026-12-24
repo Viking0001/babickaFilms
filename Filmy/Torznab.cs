@@ -50,12 +50,20 @@ public class Torznab(Uri endpoint, string key, HttpClient http) : ICatalog
             if (string.IsNullOrEmpty(raw) || string.IsNullOrWhiteSpace(link) ||
                 !Uri.TryCreate(endpoint, link, out var url) || url.Scheme is not ("magnet" or "http" or "https")) continue;
             if (url.Scheme != "magnet" && url.GetLeftPart(UriPartial.Authority) != endpoint.GetLeftPart(UriPartial.Authority)) continue;
-            list.Add(Describe(raw, url.AbsoluteUri));
+            var seeders = item.Elements().FirstOrDefault(e => e.Name.LocalName == "attr" &&
+                string.Equals((string?)e.Attribute("name"), "seeders", StringComparison.OrdinalIgnoreCase))
+                ?.Attribute("value")?.Value ?? item.Element("seeders")?.Value;
+            var size = item.Element("size")?.Value ?? item.Elements().FirstOrDefault(e =>
+                e.Name.LocalName == "attr" && (string?)e.Attribute("name") == "size")?.Attribute("value")?.Value
+                ?? item.Element("enclosure")?.Attribute("length")?.Value;
+            list.Add(Describe(raw, url.AbsoluteUri, seeders) with {
+                SizeBytes = long.TryParse(size, out var bytes) && bytes > 0 ? bytes : null
+            });
         }
         return list.DistinctBy(x => x.Source).Take(50).ToList();
     }
 
-    public static Film Describe(string raw, string source)
+    public static Film Describe(string raw, string source, string? seeders = null)
     {
         var title = Regex.Replace(raw, @"[._]+", " ");
         var year = Regex.Match(title, @"\b(?:19|20)\d{2}\b").Value;
@@ -65,6 +73,7 @@ public class Torznab(Uri endpoint, string key, HttpClient http) : ICatalog
             Has(@"\b(cz|cs|cze)[ -]?dab|český dabing") ? "Český dabing" :
             Has(@"\b(cz|cze)\b") ? "Čeština" : "";
         var name = Regex.Split(title, @"\b((?:19|20)\d{2}|2160p|1080[pi]|720p|4k|uhd|hd|cz|cze|czdab|czsub|web|bluray|bdrip|dvdrip|x26[45])\b", RegexOptions.IgnoreCase)[0].Trim(' ', '-', '(', '[');
-        return new(name.Length == 0 ? title : name, string.Join("   •   ", new[] {year, quality, language}.Where(s => s != "")), source);
+        return new(name.Length == 0 ? title : name, string.Join("   •   ", new[] {year, quality, language}.Where(s => s != "")), source,
+            int.TryParse(seeders, out var count) && count >= 0 ? count : null);
     }
 }

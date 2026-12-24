@@ -6,6 +6,7 @@ namespace Filmy;
 
 public record Settings
 {
+    public bool SeedAfterDownload { get; init; } = true;
     public bool Mock { get; init; }
     public string Endpoint { get; init; } = "http://127.0.0.1:9117/api/v2.0/indexers/sktorrent/results/torznab/api";
     public string Folder { get; init; } = "";

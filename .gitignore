@@ -17,6 +17,7 @@
 *.sqlite*
 *.fastresume
 *.key
+sktorrent.session*
 *.pem
 *.pfx
 *.zip

@@ -6,9 +6,7 @@ for platform in linux-x64 win-x64; do
     dotnet publish Filmy -c Release -r "$platform" --self-contained -o "$out"
     cp LICENSE config.example.json README.md "$out/"
     if [[ $platform == win-x64 ]]; then
-        test -f "$out/libvlc/win-x64/libvlc.dll"
-        rm -rf "$out/libvlc/win-x86" "$out/libvlc/win-arm64"
-        (cd "$out" && zip -qr ../release/Filmy-win-x64.zip .)
+        (cd "$out" && zip -qr -FS ../release/Filmy-win-x64.zip .)
     else
         tar -czf artifacts/release/Filmy-linux-x64.tar.gz -C "$out" .
     fi

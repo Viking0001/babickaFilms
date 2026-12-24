@@ -1,5 +1,6 @@
 {
   "Mock": false,
+  "SeedAfterDownload": true,
   "Endpoint": "http://127.0.0.1:9117/api/v2.0/indexers/sktorrent/results/torznab/api",
   "Folder": "",
   "Player": "VLC",

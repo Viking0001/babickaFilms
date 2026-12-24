@@ -35,7 +35,7 @@ cat > "$desktop/Filmy.desktop" <<EOF
 Type=Application
 Name=Filmy
 Exec="$root/app/Filmy"
-Icon=applications-multimedia
+Icon=$root/app/Filmy.png
 Terminal=false
 Categories=AudioVideo;
 EOF
