@@ -12,6 +12,16 @@ namespace Filmy;
 
 public class Cinema : Window
 {
+    static Cinema()
+    {
+        // Debian a Mint instalují s VLC pouze verzovanou knihovnu.
+        if (OperatingSystem.IsLinux())
+            System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(Core).Assembly,
+                (name, _, _) => name is "libvlc" or "libvlc.so" &&
+                    System.Runtime.InteropServices.NativeLibrary.TryLoad("libvlc.so.5", out var handle)
+                    ? handle : IntPtr.Zero);
+    }
+
     readonly LibVLC vlc;
     readonly MediaPlayer player;
     readonly Media media;
