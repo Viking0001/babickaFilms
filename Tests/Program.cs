@@ -25,3 +25,44 @@ var result = Torznab.Parse(feed, new Uri("http://localhost:9117/api")).Single();
 if (result.Name != "Výlet" || !result.Details.Contains("Český dabing") || !result.Details.Contains("HD"))
     throw new Exception("Torznab");
 Console.WriteLine("OK: Torznab");
+
+Task.Run(async () => {
+    var root = Directory.CreateTempSubdirectory("filmy-tests").FullName;
+    try
+    {
+        var video = Path.Combine(root, "test.mkv");
+        File.WriteAllBytes(video, new byte[65536]);
+        File.WriteAllText(Path.Combine(root, "test.en.srt"), "");
+        File.WriteAllText(Path.Combine(root, "test.cz.srt"), "");
+        if (!Cinema.Subtitle(video)!.EndsWith("test.cz.srt")) throw new Exception("Titulky");
+        var fixture = new MonoTorrent.TorrentCreator().Create(new MonoTorrent.TorrentFileSource(video)).Encode();
+        using var http = new HttpClient(new Fixture(fixture));
+        var downloads = new Downloads(root, http);
+        downloads.Open();
+        var movie = new Movie(new Film("Test", "HD", "https://example.invalid/test"));
+        downloads.Items.Add(movie);
+        movie.Folder = Path.Combine(root, movie.Id);
+        Directory.CreateDirectory(movie.Folder);
+        File.Copy(video, Path.Combine(movie.Folder, "test.mkv"));
+        movie.Folder = "";
+        movie.Work = downloads.Run(movie, new Settings { Folder = root });
+        await movie.Work.WaitAsync(TimeSpan.FromSeconds(25));
+        if (!movie.Ready || !File.Exists(movie.Video)) throw new Exception("Kontrola souboru torrentu");
+        await downloads.Close();
+        var restored = new Downloads(root, http);
+        restored.Open();
+        var saved = restored.Items.Single();
+        if (!saved.Ready) throw new Exception("Obnova knihovny");
+        await restored.Remove(saved);
+        if (!File.Exists(video) || Directory.Exists(saved.Folder)) throw new Exception("Smazání");
+        await restored.Close();
+        Console.WriteLine("OK: české titulky, lokální torrent, obnova knihovny a smazání");
+    }
+    finally { Directory.Delete(root, true); }
+}).GetAwaiter().GetResult();
+
+class Fixture(byte[] data) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+        Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
+}
