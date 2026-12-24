@@ -7,7 +7,7 @@ using Avalonia.Threading;
 
 namespace Filmy;
 
-public class Home : Window
+public partial class Home : Window
 {
     const string Blue = "#174EBD", Green = "#116840", Ink = "#142741", Muted = "#425978";
     readonly TextBox query = new() { Watermark = "Napište název filmu", FontSize = 24, MinHeight = 66,
@@ -17,14 +17,35 @@ public class Home : Window
     readonly TextBlock notice = Label("", 20, Muted);
     readonly Button searchTab, libraryTab;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
-    readonly List<Movie> movies = [];
+    readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(35) };
+    readonly Downloads? downloads;
+    readonly List<Movie> movies;
+    readonly Jackett jackett = new();
+    Settings config = new();
+    bool closing, closed, playing, admin;
+    Movie? preparing;
+    CancellationTokenSource? buffering;
+    bool broken;
     ICatalog catalog = new Demo();
     List<Film> results = [];
     CancellationTokenSource? request;
     bool library;
 
-    public Home()
+    public Home(bool preview = false)
     {
+        movies = [];
+        if (!preview)
+        {
+            try
+            {
+                config = Settings.Load();
+                downloads = new(Settings.Root, http);
+                downloads.Open();
+                movies = downloads.Items;
+                Configure();
+            }
+            catch { broken = true; }
+        }
         Title = "Filmy";
         Width = 1040; Height = 760; MinWidth = 740; MinHeight = 520;
         Background = Brush.Parse("#F2F5FB");
@@ -41,7 +62,32 @@ public class Home : Window
         } } };
         query.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = Search(); };
         timer.Tick += (_, _) => Tick();
-        Opened += (_, _) => { timer.Start(); _ = Search(); };
+        KeyDown += (_, e) => {
+            if (e.Key == Key.OemComma && e.KeyModifiers == KeyModifiers.Control && !admin) Manage();
+        };
+        Opened += async (_, _) => {
+            if (broken) { notice.Text = "Nastavení se nepodařilo načíst. Zavolejte vnukovi."; return; }
+            timer.Start();
+            if (!preview) Resume();
+            if (catalog is Demo) await Search();
+            else await Connect();
+        };
+        if (!preview) Closing += async (_, e) => {
+            if (closed) return;
+            e.Cancel = true;
+            if (closing) return;
+            closing = true;
+            timer.Stop();
+            request?.Cancel();
+            buffering?.Cancel();
+            IsEnabled = false;
+            notice.Text = "Ukládám filmy…";
+            try { if (downloads != null) await downloads.Close(); } catch { }
+            try { await jackett.Stop(); } catch { }
+            http.Dispose();
+            closed = true;
+            Dispatcher.UIThread.Post(Close);
+        };
         Closed += (_, _) => timer.Stop();
         ShowPage(false);
     }
@@ -112,7 +158,7 @@ public class Home : Window
         else
         {
             foreach (var f in results) AddCard(f, null);
-            if (results.Count == 0) cards.Children.Add(Label("Zkuste zadat jiný název filmu."));
+            if (results.Count == 0) cards.Children.Add(Label(string.IsNullOrWhiteSpace(query.Text) ? "Zadejte název filmu a stiskněte Hledat." : "Zkuste zadat jiný název filmu."));
         }
     }
 
@@ -130,7 +176,12 @@ public class Home : Window
                 info.Children.Add(new ProgressBar { Value = movie.Percent, Height = 16, Foreground = Brush.Parse(Blue) });
                 info.Children.Add(Label(Status(movie), 20));
             }
-            if (movie.Ready) actions.Children.Add(ActionButton("Přehrát", () => Play(movie), Green));
+            if (movie.Ready || (movie.Track != null && !movie.Failed && preparing != movie))
+                actions.Children.Add(ActionButton("Přehrát", () => Play(movie), Green));
+            if (movie.Failed)
+                actions.Children.Add(ActionButton("Zkusit znovu", () => Retry(movie)));
+            if (preparing == movie)
+                actions.Children.Add(ActionButton("Pustit později", () => buffering?.Cancel()));
             var remove = ActionButton("Smazat", () => Confirm(movie), "#EBEFF6");
             remove.Foreground = Brush.Parse(Muted); remove.MinHeight = 44; remove.FontSize = 18;
             actions.Children.Add(remove);
@@ -149,21 +200,127 @@ public class Home : Window
             Label("Opravdu smazat tento film?", 26, Ink, true), Label(m.Film.Name),
             Pair(ActionButton("Ne, ponechat", () => dialog.Close(false)), ActionButton("Ano, smazat", () => dialog.Close(true), "#9B2830"))
         } };
-        if (await dialog.ShowDialog<bool>(this)) { movies.Remove(m); RenderCards(); }
+        if (await dialog.ShowDialog<bool>(this))
+        {
+            try
+            {
+                if (preparing == m) buffering?.Cancel();
+                if (downloads != null) await downloads.Remove(m);
+                else movies.Remove(m);
+                RenderCards();
+            }
+            catch { notice.Text = "Smazání se nezdařilo. Zavřete přehrávač a zkuste to znovu."; }
+        }
+    }
+
+    void Configure()
+    {
+        catalog = config.Mock ? new Demo() : new Torznab(Torznab.Validate(config.Endpoint), config.Key, http);
+    }
+
+    async Task Connect()
+    {
+        if (config.Mock || !Jackett.Local(config.Endpoint)) return;
+        try { await jackett.Start(); }
+        catch { notice.Text = "Hledání není dostupné. Zavolejte vnukovi."; }
+    }
+
+    void Resume()
+    {
+        if (config.Mock) return;
+        foreach (var m in movies.Where(m => !m.Mock && !m.Ready && m.Work == null))
+            m.Work = downloads!.Run(m, config);
     }
 
     void Start(Film f)
     {
-        if (!movies.Any(m => m.Film == f)) movies.Insert(0, new(f));
+        if (broken) return;
+        var existing = movies.FirstOrDefault(m => m.Film == f ||
+            (!m.Mock && m.Film.Name == f.Name && m.Film.Details == f.Details && m.Film.Source == ""));
+        foreach (var old in movies) old.AutoPlay = false;
+        buffering?.Cancel();
+        var movie = existing ?? new Movie(f);
+        if (existing == null)
+        {
+            movies.Insert(0, movie);
+            if (!movie.Mock) movie.Work = downloads!.Run(movie, config);
+        }
+        movie.AutoPlay = !movie.Mock && !movie.Failed;
         ShowPage(true);
+        if (movie.Ready) Play(movie);
     }
 
+    async void Retry(Movie m)
+    {
+        if (config.Mock) { notice.Text = "Nejdřív vypněte ukázkový režim."; return; }
+        try
+        {
+            if (m.Manager != null) { notice.Text = "Zavřete a znovu otevřete Filmy."; return; }
+            if (m.Film.Source != "" && m.Folder != "")
+            {
+                await downloads!.Remove(m);
+                Start(m.Film);
+                return;
+            }
+            m.Failed = false;
+            m.Message = "";
+            m.Work = downloads!.Run(m, config);
+        }
+        catch { notice.Text = "Stahování se nepodařilo obnovit."; }
+    }
+
+    string lastState = "";
     void Tick()
     {
-        if (!movies.Any(m => !m.Ready)) return;
-        foreach (var m in movies) m.Percent = Math.Min(100, m.Percent + 10);
-        if (library) RenderCards();
+        foreach (var m in movies.Where(x => x.Mock)) m.Percent = Math.Min(100, m.Percent + 10);
+        var state = string.Join("|", movies.Select(m => $"{m.Id}:{m.Percent}:{m.Message}:{m.Track != null}:{preparing == m}"));
+        if (library && state != lastState)
+        {
+            RenderCards();
+            if (preparing != null) notice.Text = "Připravuji přehrávání…";
+        }
+        lastState = state;
+        var next = movies.FirstOrDefault(m => m.AutoPlay && (m.Ready || m.Track != null));
+        if (next != null && !playing && !admin && !closing && OwnedWindows.Count == 0) Play(next);
     }
 
-    void Play(Movie movie) => notice.Text = "Ukázkový film nelze přehrát.";
+    async void Play(Movie movie)
+    {
+        if (movie.Mock) { notice.Text = "Ukázkový film nelze přehrát."; return; }
+        if (playing) return;
+        playing = true;
+        movie.AutoPlay = false;
+        Stream? stream = null;
+        void Failure() => notice.Text = "Film se nepodařilo přehrát. Zkuste to po dokončení stahování.";
+        try
+        {
+            var file = movie.Video ?? movie.Track!.FullPath;
+            if (movie.Ready && config.Player == "System")
+            {
+                if (!Downloads.IsVideo(file) || !File.Exists(file)) throw new IOException();
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
+                return;
+            }
+            if (!movie.Ready)
+            {
+                preparing = movie;
+                buffering = CancellationTokenSource.CreateLinkedTokenSource(movie.Cancel.Token);
+                buffering.CancelAfter(TimeSpan.FromMinutes(2));
+                stream = await movie.Manager!.StreamProvider!.CreateStreamAsync(movie.Track!, buffering.Token);
+                buffering.Token.ThrowIfCancellationRequested();
+                preparing = null;
+            }
+            if (!closing) await new Cinema(movie.Film.Name, file, stream, Failure).ShowDialog(this);
+        }
+        catch (OperationCanceledException) { notice.Text = "Film můžete pustit později."; }
+        catch { Failure(); }
+        finally
+        {
+            preparing = null;
+            buffering?.Dispose();
+            buffering = null;
+            stream?.Dispose();
+            playing = false;
+        }
+    }
 }

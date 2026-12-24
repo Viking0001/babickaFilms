@@ -5,7 +5,7 @@ using Avalonia.VisualTree;
 using Filmy;
 
 AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
-var home = new Home();
+var home = new Home(true);
 home.Show();
 Button Find(string text) => home.GetVisualDescendants().OfType<Button>().First(b => b.Content as string == text);
 void Click(string text) => Find(text).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
