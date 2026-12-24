@@ -6,7 +6,7 @@ namespace Filmy;
 
 public record Settings
 {
-    public bool Mock { get; init; } = true;
+    public bool Mock { get; init; }
     public string Endpoint { get; init; } = "http://127.0.0.1:9117/api/v2.0/indexers/sktorrent/results/torznab/api";
     public string Folder { get; init; } = "";
     public string Player { get; init; } = "VLC";
@@ -30,6 +30,9 @@ public record Settings
         Prepare(Root);
         if (!File.Exists(Config)) new Settings().Save();
         var cfg = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Config)) ?? throw new InvalidDataException();
+        // Starší instalátor vytvořil při prvním spuštění nevyplněný ukázkový profil.
+        // Nastavení uložená správcem mají vždy vyplněnou složku.
+        if (cfg == new Settings { Mock = true }) return cfg with { Mock = false };
         if (OperatingSystem.IsWindows() && cfg.Key != "")
             return cfg with { Key = Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(cfg.Key), null, DataProtectionScope.CurrentUser)) };
         return cfg;

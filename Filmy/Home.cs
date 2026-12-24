@@ -30,13 +30,13 @@ public partial class Home : Window
     ICatalog catalog = new Demo();
     List<Film> results = [];
     CancellationTokenSource? request;
-    bool library, browsing;
+    bool library, browsing, needsSetup;
     string searchStatus = "";
 
     public Home(bool preview = false, ICatalog? previewCatalog = null)
     {
         movies = [];
-        if (preview) catalog = previewCatalog ?? catalog;
+        if (preview) { catalog = previewCatalog ?? catalog; config = config with { Mock = true }; }
         else
         {
             try
@@ -64,7 +64,7 @@ public partial class Home : Window
         Content = new DockPanel { Children = { header, new ScrollViewer {
             Content = new Border { MaxWidth = 1120, Padding = new(32, 26), Child = main }
         } } };
-        query.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = Search(); };
+        query.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = Search(); } };
         timer.Tick += (_, _) => Tick();
         KeyDown += (_, e) => {
             if (e.Key == Key.OemComma && e.KeyModifiers == KeyModifiers.Control && !admin) Manage();
@@ -138,6 +138,7 @@ public partial class Home : Window
         var current = request = new();
         var term = query.Text?.Trim() ?? "";
         browsing = term.Length == 0;
+        needsSetup = false;
         results.Clear();
         searchStatus = browsing ? "Načítám filmy…" : "Hledám filmy…";
         if (!library) RenderCards();
@@ -146,10 +147,19 @@ public partial class Home : Window
             if (!config.Mock && Jackett.Local(config.Endpoint)) await jackett.Start();
             current.Token.ThrowIfCancellationRequested();
             current.CancelAfter(TimeSpan.FromSeconds(45));
-            var found = await catalog.Search(term, current.Token);
+            var source = !config.Mock && config.Key.Length == 0 && Jackett.Automatic(new Uri(config.Endpoint))
+                ? await Jackett.LocalCatalog(http, current.Token) : catalog;
+            var found = await source.Search(term, current.Token);
             current.Token.ThrowIfCancellationRequested();
             searchStatus = "";
             results = found;
+            if (!library) RenderCards();
+        }
+        catch (MissingIndexerException)
+        {
+            if (current != request || closing) return;
+            needsSetup = true;
+            searchStatus = "Nejdřív připojte účet SKTorrentu. Po přihlášení se sem vraťte a stiskněte Enter.";
             if (!library) RenderCards();
         }
         catch
@@ -179,11 +189,18 @@ public partial class Home : Window
             if (searchStatus != "")
             {
                 notice.Text = searchStatus;
+                if (needsSetup)
+                {
+                    cards.Children.Add(ActionButton("Připojit SKTorrent", () => OpenJackett(notice)));
+                    cards.Children.Add(Label("V Jackettu klikněte na Add Indexer, vyberte Sk-CzTorrent pro sktorrent.eu nebo SkTorrent.org a uložte přihlášení.", 20));
+                }
                 return;
             }
             if (browsing && catalog is Torznab)
                 notice.Text = config.Endpoint.Contains("/indexers/sktorrent", StringComparison.OrdinalIgnoreCase)
                     ? "Nově přidané filmy ze SKTorrentu" : "Nově přidané filmy";
+            if (!browsing && catalog is Torznab && results.Count > 0)
+                notice.Text = $"Počet nalezených filmů: {results.Count}";
             foreach (var f in results) AddCard(f, null);
             if (results.Count == 0) cards.Children.Add(Label(browsing ? "Nové filmy teď nejsou k dispozici. Zkuste vyhledat film podle názvu." : "Zkuste zadat jiný název filmu."));
         }

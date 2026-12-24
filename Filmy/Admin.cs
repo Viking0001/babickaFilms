@@ -7,6 +7,16 @@ namespace Filmy;
 
 public partial class Home
 {
+    async void OpenJackett(TextBlock info)
+    {
+        try
+        {
+            await jackett.Start();
+            Process.Start(new ProcessStartInfo(Jackett.Address) { UseShellExecute = true });
+        }
+        catch { info.Text = "Jackett se nepodařilo spustit. Zkontrolujte instalaci."; }
+    }
+
     async void Manage()
     {
         admin = true;
@@ -24,27 +34,20 @@ public partial class Home
         var mock = new CheckBox { Content = "Ukázkový režim", IsChecked = config.Mock, FontSize = 20 };
         panel.Children.Add(mock);
         var endpoint = Input("Celá adresa Torznab API", config.Endpoint);
-        var key = Input("Klíč API", config.Key);
+        var key = Input("Klíč API (pro místní SKTorrent nechte prázdný)", config.Key);
         key.PasswordChar = '●';
         var folder = Input("Složka pro nové filmy", config.Destination);
         var rate = Input("Nejvyšší rychlost v KiB/s (0 bez omezení)", config.LimitKB.ToString());
         var external = new CheckBox { Content = "Hotové filmy otevírat v systémovém přehrávači", IsChecked = config.Player == "System", FontSize = 18 };
         panel.Children.Add(external);
-        panel.Children.Add(ActionButton("Otevřít místní Jackett", async () => {
-            try
-            {
-                await jackett.Start();
-                Process.Start(new ProcessStartInfo(Jackett.Address) { UseShellExecute = true });
-            }
-            catch { info.Text = "Jackett se nepodařilo spustit. Zkontrolujte instalaci."; }
-        }));
+        panel.Children.Add(ActionButton("Otevřít místní Jackett", () => OpenJackett(info)));
         panel.Children.Add(info);
         panel.Children.Add(Pair(ActionButton("Zrušit", dialog.Close, Muted), ActionButton("Uložit", () => {
             try
             {
                 var demo = mock.IsChecked == true;
                 var url = Torznab.Validate(endpoint.Text!.Trim());
-                if (!demo && string.IsNullOrWhiteSpace(key.Text) || !Path.IsPathFullyQualified(folder.Text!) ||
+                if (!demo && !Jackett.Automatic(url) && string.IsNullOrWhiteSpace(key.Text) || !Path.IsPathFullyQualified(folder.Text!) ||
                     !int.TryParse(rate.Text, out int limit) || limit is < 0 or > 2000000) throw new ArgumentException();
                 Directory.CreateDirectory(folder.Text!);
                 var updated = new Settings { Endpoint = url.AbsoluteUri, Folder = folder.Text!, Key = key.Text!.Trim(),

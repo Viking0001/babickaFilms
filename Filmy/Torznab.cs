@@ -21,6 +21,8 @@ public class Torznab(Uri endpoint, string key, HttpClient http) : ICatalog
         var url = new UriBuilder(endpoint) {
             Query = $"t=search&cat=2000&limit=50&apikey={Uri.EscapeDataString(key)}"
                 + (query.Length == 0 ? "" : "&q=" + Uri.EscapeDataString(query))
+                + (query.Length > 0 && endpoint.AbsolutePath.Contains("/results/torznab/", StringComparison.OrdinalIgnoreCase)
+                    ? "&cache=false" : "")
         }.Uri;
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();

@@ -40,13 +40,15 @@ Program najdeš v `~/.local/share/babicka-films/app/Filmy`, data v `~/.config/Ba
 
 ## První nastavení pro správce
 
-Aplikace začíná v **ukázkovém režimu**. Vyhledej třeba „řeky“. Průběh je simulovaný, nic se nestahuje a ukázkový film nemá video. Pro běžný provoz:
+Výchozí režim hledá přes místní [Jackett](https://github.com/Jackett/Jackett). Při prvním spuštění potřebuješ účet SKTorrentu.
 
-1. Otevři **Ctrl + ,** a klikni na **Otevřít místní Jackett**. Spustí se lokální služba na [127.0.0.1:9117](http://127.0.0.1:9117/). Pokud už běží, aplikace ji ponechá běžet i po zavření.
-2. V Jackettu vyber **Add Indexer** a vyhledej správnou doménu. Pro sktorrent.eu se definice jmenuje **Sk-CzTorrent** (`sktorrent`), pro sktorrent.org **SkTorrent-org** (`sktorrent-org`). Přístupové údaje vyplň jen v Jackettu podle jeho formuláře, ulož a spusť **Test**. Případné další ověření určuje zdroj.
-3. Zkopíruj **Copy Torznab Feed** a **API Key** do odpovídajících polí aplikace. Použij celou adresu končící na `/api`, bez parametrů za otazníkem. Například `http://127.0.0.1:9117/api/v2.0/indexers/sktorrent/results/torznab/api`.
-4. Vypni ukázkový režim, případně změň složku pro nové filmy, rychlost (0 bez omezení) či systémový přehrávač pro hotová videa. Klikni **Uložit**. Změnu limitu u už běžících přenosů zajistí restart.
-5. Vyzkoušej hledání. Pokud nefunguje, ověř v prohlížeči dostupnost a test indexeru, adresu, klíč a filmovou kategorii 2000.
+1. Klikni na **Připojit SKTorrent**. V prohlížeči se otevře místní Jackett.
+2. V **Add Indexer** vyber **Sk-CzTorrent** pro sktorrent.eu nebo **SkTorrent.org** pro sktorrent.org. Přihlas se v Jackettu, ulož nastavení a vyzkoušej **Test**.
+3. Vrať se do aplikace, napiš název filmu a stiskni **Enter**. Každé potvrzení odešle nový dotaz přes Torznab. Prázdné pole zobrazí novinky.
+
+Pro výchozí místní adresu nech klíč prázdný. Aplikace načte klíč z místního nastavení Jackettu, zjistí připojenou doménu a při dostupnosti obou upřednostní sktorrent.eu. Klíč se v tomto režimu nekopíruje do konfigurace aplikace. Heslo zůstává v Jackettu.
+
+Přes **Ctrl + ,** lze zvolit složku pro nové filmy, rychlost (0 bez omezení), systémový přehrávač nebo ukázkový režim bez účtu. Ten používá smyšlené filmy a simulované stahování. U starého výchozího profilu bez nastavené složky a klíče se automaticky zapne živé hledání. Pokud sis ukázkový režim uložil ručně, vypni ho v nastavení.
 
 ### Vlastní Jackett nebo Prowlarr
 

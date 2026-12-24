@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Xml.Linq;
 
 namespace Filmy;
 
@@ -10,6 +11,35 @@ public class Jackett
     Process? owned;
     readonly SemaphoreSlim gate = new(1);
     public static bool Local(string address) => new Uri(address) is { IsLoopback: true, Port: 9117 };
+    public static bool Automatic(Uri endpoint) =>
+        endpoint.AbsoluteUri == new Settings().Endpoint;
+
+    static string? LocalKey()
+    {
+        var data = Environment.GetFolderPath(OperatingSystem.IsWindows() ?
+            Environment.SpecialFolder.CommonApplicationData : Environment.SpecialFolder.ApplicationData);
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "Jackett", "ServerConfig.json")));
+        return doc.RootElement.EnumerateObject().First(p => p.Name.Equals("apikey", StringComparison.OrdinalIgnoreCase)).Value.GetString();
+    }
+
+    public static async Task<Torznab> LocalCatalog(HttpClient http, CancellationToken token)
+    {
+        var key = LocalKey();
+        if (string.IsNullOrWhiteSpace(key)) throw new InvalidDataException();
+        var url = Address + "api/v2.0/indexers/all/results/torznab/api?t=indexers&configured=true&apikey="
+            + Uri.EscapeDataString(key);
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        await response.Content.LoadIntoBufferAsync(4_000_000, token);
+        using var data = await response.Content.ReadAsStreamAsync(token);
+        var root = XElement.Load(data);
+        if (root.Name != "indexers") throw new InvalidDataException();
+        var ids = root.Elements("indexer").Select(e => (string?)e.Attribute("id")).ToHashSet();
+        var id = ids.Contains("sktorrent") ? "sktorrent" :
+            ids.Contains("sktorrent-org") ? "sktorrent-org" : throw new MissingIndexerException();
+        return new Torznab(new Uri($"{Address}api/v2.0/indexers/{id}/results/torznab/api"), key, http);
+    }
+
     static async Task<bool> Alive()
     {
         using var socket = new TcpClient();
@@ -47,10 +77,7 @@ public class Jackett
             if (owned == null || owned.HasExited) return;
             try
             {
-                var data = Environment.GetFolderPath(OperatingSystem.IsWindows() ?
-                    Environment.SpecialFolder.CommonApplicationData : Environment.SpecialFolder.ApplicationData);
-                using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "Jackett", "ServerConfig.json")));
-                var localKey = doc.RootElement.EnumerateObject().First(p => p.Name.Equals("apikey", StringComparison.OrdinalIgnoreCase)).Value.GetString();
+                var localKey = LocalKey();
                 if (localKey != null && !owned.HasExited)
                 {
                     using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(3) };
@@ -66,3 +93,5 @@ public class Jackett
         finally { gate.Release(); }
     }
 }
+
+public sealed class MissingIndexerException : Exception { }

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
@@ -52,9 +53,13 @@ var titles = home.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)
     .Where(t => t is "Novinka" or "Starší").ToArray();
 if (!titles.SequenceEqual(new[] { "Novinka", "Starší" })) throw new Exception("Řazení filmů podle přidání");
 var field = home.GetVisualDescendants().OfType<TextBox>().Single();
+field.Focus();
 field.Text = "Výlet";
-Click("Hledat");
-if (!source.Query.Contains("&q=" + Uri.EscapeDataString("Výlet"))) throw new Exception("Hledání filmu");
+home.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+home.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+if (!home.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Výlet na kole"))
+    throw new Exception("Enter nezobrazil odpověď na nový dotaz");
+if (!source.Query.Contains("&cache=false") || !source.Query.Contains("&q=" + Uri.EscapeDataString("Výlet"))) throw new Exception("Hledání filmu");
 field.Text = "   ";
 Click("Hledat");
 if (source.Query.Contains("&q=")) throw new Exception("Návrat k novinkám");
@@ -102,6 +107,9 @@ class Fixture(byte[] data) : HttpMessageHandler
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
     {
         Query = request.RequestUri!.Query;
-        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
+        var body = Query.Contains("&q=")
+            ? System.Text.Encoding.UTF8.GetBytes("<rss><channel><item><title>Výlet na kole.2023.HD</title><link>/3</link></item></channel></rss>")
+            : data;
+        return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
     }
 }
