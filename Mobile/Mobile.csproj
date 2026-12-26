@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android36.0</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>cz.viking0001.babickafilms</ApplicationId>
+    <ApplicationTitle>Filmy</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <PublishTrimmed>false</PublishTrimmed>
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Filmy</RootNamespace>
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Filmy/Film.cs;../Filmy/Downloads.cs;../Filmy/Torznab.cs;../Filmy/Transfer.cs;../Filmy/SkTorrent.cs;../Filmy/PosterCatalog.cs" LinkBase="Shared" />
+    <PackageReference Include="AngleSharp" Version="1.11.3" />
+    <PackageReference Include="MonoTorrent" Version="3.0.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+</Project>

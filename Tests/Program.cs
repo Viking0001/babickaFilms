@@ -25,9 +25,9 @@ var catalogJson = """
     {"name":"Million Dollar Baby","releaseInfo":"2024","poster":"https://example.invalid/poster"}
 ]}
 """u8.ToArray();
-if (Posters.SelectPoster("Million Dollar Baby", "2004", catalogJson) != "https://images.metahub.space/poster/small/tt0405159/img"
-    || Posters.SelectPoster("Million Dollar Baby", "2024", catalogJson) != null
-    || Posters.SelectPoster("Million Dollar Baby", "2001", catalogJson) != null)
+if (PosterCatalog.SelectPoster("Million Dollar Baby", "2004", catalogJson) != "https://images.metahub.space/poster/small/tt0405159/img"
+    || PosterCatalog.SelectPoster("Million Dollar Baby", "2024", catalogJson) != null
+    || PosterCatalog.SelectPoster("Million Dollar Baby", "2001", catalogJson) != null)
     throw new Exception("Výběr plakátu podle roku a adresy");
 Console.WriteLine("OK: plakáty a rozlišení stejnojmenných filmů");
 using (var fallback = new Posters())

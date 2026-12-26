@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Avalonia.Media.Imaging;
 using Avalonia;
@@ -25,34 +22,11 @@ internal sealed class Posters : IDisposable
         var title = film.Name.Split(" / ", 2)[0].Trim();
         if (title.Length is 0 or > 160 || title.Contains("://")) return Task.FromResult<Bitmap?>(null);
         var year = Regex.Match(film.Details, @"\b(?:19|20)\d{2}\b").Value;
-        var key = (Normalize(title), year);
+        var key = (PosterCatalog.Normalize(title), year);
         if (cache.TryGetValue(key, out var existing)) return existing;
         if (cache.Count >= 120) cache.Remove(order.Dequeue());
         order.Enqueue(key);
         return cache[key] = Load(title, year, lifetime.Token);
-    }
-
-    static string Normalize(string value) => string.Concat(value.Normalize(NormalizationForm.FormD)
-        .Where(char.IsLetterOrDigit)).ToUpperInvariant();
-
-    internal static string? SelectPoster(string title, string year, byte[] json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        var name = Normalize(title);
-        var rank = 0;
-        string? localized = null;
-        foreach (var item in doc.RootElement.GetProperty("metas").EnumerateArray())
-        {
-            rank++;
-            if (year != "" && (!item.TryGetProperty("releaseInfo", out var date) || date.ToString() != year)) continue;
-            if (!item.TryGetProperty("poster", out var image) || image.GetString() is not string url ||
-                !Regex.IsMatch(url, @"\Ahttps://images\.metahub\.space/poster/small/tt[0-9]+/img\z")) continue;
-            if (item.TryGetProperty("name", out var found) && Normalize(found.GetString() ?? "") == name)
-                return url;
-            // Cinemeta often returns an English title for the best Czech match.
-            if (rank == 1 && year != "") localized = url;
-        }
-        return localized;
     }
 
     async Task<Bitmap?> Load(string title, string year, CancellationToken token)
@@ -62,11 +36,8 @@ internal sealed class Posters : IDisposable
             await slots.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                var query = "https://v3-cinemeta.strem.io/catalog/movie/top/search=" + Uri.EscapeDataString(title) + ".json";
-                var json = await http.GetByteArrayAsync(query, token).ConfigureAwait(false);
-                var url = SelectPoster(title, year, json);
-                if (url == null) return null;
-                var bytes = await http.GetByteArrayAsync(url, token).ConfigureAwait(false);
+                var bytes = await PosterCatalog.Fetch(http, title, year, token).ConfigureAwait(false);
+                if (bytes == null) return null;
                 using var input = new MemoryStream(bytes);
                 return Bitmap.DecodeToWidth(input, 180);
             }

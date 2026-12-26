@@ -1,10 +1,26 @@
 # Filmy
 
-České domácí kino pro Windows 10/11 a Linux x64. Aplikace má dvě záložky, velké písmo, přehrávač VLC a ukázkový režim bez účtu. Záložky najdeš vlevo nahoře. Aktivní záložka barevně navazuje na plochu pod ní. Nastavení otevřeš ozubeným kolečkem vpravo nahoře. Funguje i klávesová zkratka **Ctrl + ,**.
+České domácí kino pro Windows 10/11, Linux x64 a Android. Aplikace má dvě záložky, velké písmo, přehrávač VLC a ukázkový režim bez účtu. Záložky najdeš vlevo nahoře. Aktivní záložka barevně navazuje na plochu pod ní. Nastavení otevřeš ozubeným kolečkem vpravo nahoře. Funguje i klávesová zkratka **Ctrl + ,**.
 
 ![Ukázka hledání v aplikaci Filmy](docs/ukazka.png)
 
-## Pro babičku
+## Android
+
+[Stáhnout APK pro Android](https://github.com/Viking0001/babickaFilms/releases/download/android-v0.4.0/Filmy-Android-v0.4.0.apk)
+
+První mobilní vydání pro Android 8 a novější (ARM64, ARM a x86-64).
+
+1. Nainstaluj [VLC pro Android](https://play.google.com/store/apps/details?id=org.videolan.vlc) a jednou ho otevři.
+2. Stáhni a otevři **Filmy-Android-v0.4.0.apk**. Pokud se Android zeptá, povol instalaci z použitého prohlížeče nebo správce souborů.
+3. Ve Filmech se přihlas přes stránku SKTorrentu. V **Hledat film** vyber film a v **Moje filmy** klepni na **Přehrát ve VLC**. Přehrávání během stahování může čekat na chybějící části videa.
+
+Aplikace zobrazuje plakáty, dostupnost, velikost a odhad zbývajícího času. Sdílení po stažení je výchozí a spotřebovává data i na pozadí. Vypneš ho přes ozubené kolečko v nastavení. Android může přenosy na pozadí časově omezit.
+
+**Při odinstalaci se smažou i stažené filmy.** Pro aktualizaci nainstaluj novou verzi přes stávající. Telefon má vlastní knihovnu. Samostatné soubory titulků se do VLC automaticky nepředávají. Volitelný vzdálený zdroj Torznab vyžaduje HTTPS.
+
+Pro vlastní sestavení použij .NET 10 s workloadem `android`, JDK 21 a Android SDK 36. V kořeni projektu spusť `dotnet build Mobile/Mobile.csproj -c Release`. Vlastní sestavení má jiný podpis než veřejné APK.
+
+## Pro babičku na počítači
 
 1. Na ploše otevři **Filmy**.
 2. V **Hledat film** se po připojení zdroje objeví až 50 nově přidaných filmů. Pro konkrétní film napiš název a stiskni **Hledat** nebo Enter. Pro návrat k novinkám vymaž název a stiskni **Hledat**.

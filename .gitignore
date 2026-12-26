@@ -20,6 +20,9 @@
 sktorrent.session*
 *.pem
 *.pfx
+*.p12
+*.keystore
+*.jks
 *.zip
 *.tar.gz
 config*.json
