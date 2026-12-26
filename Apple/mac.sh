@@ -19,6 +19,9 @@ for rid in osx-arm64 osx-x64; do
   dotnet publish Filmy -c Release -r "$rid" --self-contained -o "$app/Contents/MacOS"
   bin="$app/Contents/MacOS"
   chmod +x "$bin/Filmy" "$bin"/.playwright/node/*/node
+  # Keep Playwright data out of the directory reserved for executable code.
+  mv "$bin/.playwright" "$app/Contents/Resources/"
+  ln -s ../Resources/.playwright "$bin/.playwright"
   codesign --force --deep --sign - "$app"
   codesign --verify --deep "$app"
   if [[ "$rid" == osx-arm64 ]]; then
