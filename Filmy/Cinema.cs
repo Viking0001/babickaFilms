@@ -19,7 +19,7 @@ internal static class Cinema
 
     internal static ProcessStartInfo Command(string file, string? streamUrl)
     {
-        var exe = "vlc";
+        var exe = OperatingSystem.IsMacOS() ? "/Applications/VLC.app/Contents/MacOS/VLC" : "vlc";
         if (OperatingSystem.IsWindows())
         {
             exe = Path.Combine(AppContext.BaseDirectory, "VLC", "vlc.exe");

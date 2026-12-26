@@ -24,6 +24,8 @@ public sealed partial class SkTorrent
                 Environment.SpecialFolder.LocalApplicationData }
                 .Select(p => Path.Combine(Environment.GetFolderPath(p), "Microsoft", "Edge", "Application", "msedge.exe"))
                 .FirstOrDefault(File.Exists)
+            : OperatingSystem.IsMacOS() ? new[] { "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium" }.FirstOrDefault(File.Exists)
             : new[] { "/usr/bin/chromium", "/usr/bin/google-chrome", "/usr/bin/chromium-browser" }.FirstOrDefault(File.Exists);
         if (executable == null && !File.Exists(chromium.ExecutablePath))
         {
