@@ -2,13 +2,13 @@ name: Apple
 on:
   workflow_dispatch:
   push:
-    branches: [apple-release-050]
+    branches: [main]
     paths: ['Apple/**', '.github/workflows/apple.yml', 'Filmy/**']
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

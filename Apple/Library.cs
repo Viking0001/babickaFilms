@@ -86,7 +86,14 @@ sealed partial class Library : UIViewController
         library = new(root, http, site);
         library.Open(settings.Destination);
         library.Resume(settings);
+        var completed = library.Items.Count(m => m.Ready);
         timer = NSTimer.CreateRepeatingScheduledTimer(1.0, _ => {
+            var count = library.Items.Count(m => m.Ready);
+            if (count != completed)
+            {
+                completed = count;
+                Render(false);
+            }
             foreach (var (movie, label) in updates) label.Text = Progress(movie);
         });
         Search();
