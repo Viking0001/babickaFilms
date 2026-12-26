@@ -1,17 +1,32 @@
 # Filmy
 
-České domácí kino pro Windows 10/11, Linux x64 a Android. Aplikace má dvě záložky, velké písmo, přehrávač VLC a ukázkový režim bez účtu. Záložky najdeš vlevo nahoře. Aktivní záložka barevně navazuje na plochu pod ní. Nastavení otevřeš ozubeným kolečkem vpravo nahoře. Funguje i klávesová zkratka **Ctrl + ,**.
+České domácí kino pro Windows 10/11, Linux x64, macOS, Android, iPhone a iPad. Aplikace má dvě záložky, velké písmo, přehrávač VLC a ukázkový režim bez účtu. Záložky najdeš vlevo nahoře. Aktivní záložka barevně navazuje na plochu pod ní. Nastavení otevřeš ozubeným kolečkem vpravo nahoře. Funguje i klávesová zkratka **Ctrl + ,**.
 
 ![Ukázka hledání v aplikaci Filmy](docs/ukazka.png)
 
+## iPhone a iPad
+
+[Filmy pro iOS a iPadOS 15+](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-iOS-unsigned.ipa) jsou ve zkušební verzi. **IPA je nepodepsaná.** Před použitím ji musíš podepsat vlastním vývojářským certifikátem a profilem pro dané zařízení. Samotné stažení v Safari k instalaci nestačí. K dispozici je i projekt `Apple/Filmy.csproj` pro sestavení na Macu (.NET SDK a workload iOS 10.0.401, Xcode 26.6).
+
+1. Nainstaluj [VLC pro iPhone a iPad](https://apps.apple.com/app/id650377962).
+2. Klepni na **Přihlásit se na SKTorrent**, přihlas se na jeho stránce a potvrď **Hotovo**.
+3. Vyber **Stáhnout**. Během stahování nech aplikaci otevřenou. Na pozadí může iOS přenosy i sdílení pozastavit.
+4. Po dokončení otevři **Moje filmy → Otevřít ve VLC…** a ve sdílecí nabídce zvol VLC. Předání může vytvořit druhou kopii souboru. Přehrávání rozestahovaného filmu na iOS není podporované.
+
+Knihovna je jen v telefonu nebo tabletu. Odstraněním aplikace smažeš i její filmy. Sdílení po dokončení je ve výchozím stavu zapnuté a může spotřebovávat mobilní data. Vypneš ho přes ozubené kolečko.
+
+## macOS
+
+Stáhni ZIP pro [Apple Silicon](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-osx-arm64.zip) nebo [Intel](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-osx-x64.zip), rozbal ho a přesuň **Filmy.app** do **Aplikací**. Do stejné složky nainstaluj [VLC](https://www.videolan.org/vlc/download-macosx.html). Přihlášení používá Chrome nebo Chromium. Aplikace má lokální podpis bez ověření Apple (notarizace), takže macOS může spuštění zablokovat.
+
 ## Android
 
-[Stáhnout APK pro Android](https://github.com/Viking0001/babickaFilms/releases/download/android-v0.4.0/Filmy-Android-v0.4.0.apk)
+[Stáhnout APK pro Android](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-Android-v0.5.0.apk)
 
 První mobilní vydání pro Android 8 a novější (ARM64, ARM a x86-64).
 
 1. Nainstaluj [VLC pro Android](https://play.google.com/store/apps/details?id=org.videolan.vlc) a jednou ho otevři.
-2. Stáhni a otevři **Filmy-Android-v0.4.0.apk**. Pokud se Android zeptá, povol instalaci z použitého prohlížeče nebo správce souborů.
+2. Stáhni a otevři **Filmy-Android-v0.5.0.apk**. Pokud se Android zeptá, povol instalaci z použitého prohlížeče nebo správce souborů.
 3. Ve Filmech se přihlas přes stránku SKTorrentu. V **Hledat film** vyber film a v **Moje filmy** klepni na **Přehrát ve VLC**. Přehrávání během stahování může čekat na chybějící části videa.
 
 Aplikace zobrazuje plakáty, dostupnost, velikost a odhad zbývajícího času. Sdílení po stažení je výchozí a spotřebovává data i na pozadí. Vypneš ho přes ozubené kolečko v nastavení. Android může přenosy na pozadí časově omezit.
