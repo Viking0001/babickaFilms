@@ -6,7 +6,7 @@
 
 ## iPhone a iPad
 
-[Filmy pro iOS a iPadOS 15+](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-iOS-unsigned.ipa) jsou ve zkušební verzi. **IPA je nepodepsaná.** Před použitím ji musíš podepsat vlastním vývojářským certifikátem a profilem pro dané zařízení. Samotné stažení v Safari k instalaci nestačí. K dispozici je i projekt `Apple/Filmy.csproj` pro sestavení na Macu (.NET SDK a workload iOS 10.0.401, Xcode 26.6).
+[Filmy pro iOS a iPadOS 15+](https://github.com/Viking0001/babickaFilms/releases/download/v0.5.0/Filmy-iOS-unsigned.ipa) jsou ve zkušební verzi. **IPA je nepodepsaná.** Před použitím ji musíš podepsat vlastním vývojářským certifikátem a profilem pro dané zařízení. Samotné stažení v Safari k instalaci nestačí. K dispozici je i projekt `Apple/Filmy.csproj` pro sestavení na Macu (.NET SDK a workload iOS 10.0.202, Xcode 26.3).
 
 1. Nainstaluj [VLC pro iPhone a iPad](https://apps.apple.com/app/id650377962).
 2. Klepni na **Přihlásit se na SKTorrent**, přihlas se na jeho stránce a potvrď **Hotovo**.

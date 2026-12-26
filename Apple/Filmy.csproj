@@ -12,6 +12,9 @@
     <UseNativeHttpHandler>false</UseNativeHttpHandler>
   </PropertyGroup>
   <ItemGroup>
+    <TrimmerRootAssembly Include="Filmy" />
+    <TrimmerRootAssembly Include="MonoTorrent" />
+    <TrimmerRootAssembly Include="Microsoft.Data.Sqlite" />
     <BundleResource Include="../Filmy/Filmy.png" LogicalName="Placeholder.png" />
     <Compile Include="../Filmy/Film.cs;../Filmy/Downloads.cs;../Filmy/Torznab.cs;../Filmy/Transfer.cs;../Filmy/SkTorrent.cs;../Filmy/PosterCatalog.cs" LinkBase="Shared" />
     <PackageReference Include="AngleSharp" Version="1.11.3" />

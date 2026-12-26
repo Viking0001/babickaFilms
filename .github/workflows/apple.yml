@@ -1,6 +1,11 @@
 name: Apple
 on:
   workflow_dispatch:
+    inputs:
+      ios_only:
+        description: Build iOS only
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['Apple/**', '.github/workflows/apple.yml', 'Filmy/**']
@@ -8,6 +13,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: ${{ !inputs.ios_only }}
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -21,16 +27,16 @@ jobs:
           path: artifacts/apple/*.zip
           compression-level: 0
   ios:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.401
+          dotnet-version: 10.0.202
       - run: |
-          echo '{"sdk":{"version":"10.0.401"}}' > global.json
-          sudo xcode-select -s /Applications/Xcode_26.6.app
-          dotnet workload install ios --version 10.0.401
+          echo '{"sdk":{"version":"10.0.202"}}' > global.json
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          dotnet workload install ios --version 10.0.202
       - run: bash Apple/ios.sh
       - uses: actions/upload-artifact@v4
         with:

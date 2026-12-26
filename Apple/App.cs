@@ -43,8 +43,9 @@ public sealed partial class SkTorrent
     }
 }
 
+[Preserve(AllMembers = true)]
 [Register("AppDelegate")]
-public sealed class AppDelegate : UIApplicationDelegate
+public class AppDelegate : UIApplicationDelegate
 {
     static void Main(string[] args) => UIApplication.Main(args, null, typeof(AppDelegate));
     public override UIWindow? Window { get; set; }
