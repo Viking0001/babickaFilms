@@ -22,12 +22,7 @@ for rid in osx-arm64 osx-x64; do
   # Keep Playwright data out of the directory reserved for executable code.
   mv "$bin/.playwright" "$app/Contents/Resources/"
   ln -s ../Resources/.playwright "$bin/.playwright"
-  for file in "$bin"/*.dll "$bin"/*.json "$bin"/*.pdb "$bin"/*.png "$bin"/*.ps1; do
-    [[ -f "$file" ]] || continue
-    name=$(basename "$file")
-    mv "$file" "$app/Contents/Resources/$name"
-    ln -s "../Resources/$name" "$file"
-  done
+  # The .NET host resolves Filmy.dll to its real path before locating libhostpolicy.
   codesign --force --deep --sign - "$app"
   codesign --verify --deep "$app"
   if [[ "$rid" == osx-arm64 && "$(uname -m)" == arm64 ]] || [[ "$rid" == osx-x64 && "$(uname -m)" == x86_64 ]]; then
