@@ -334,6 +334,18 @@ Task.Run(async () => {
             throw new Exception("Vypnutí sdílení během stahování");
         await changed.Close();
 
+        var relocated = Directory.CreateDirectory(Path.Combine(root, "new-container")).FullName;
+        var movedFolder = Path.Combine(relocated, next.Id);
+        Directory.Move(nextFolder.FullName, movedFolder);
+        var mobile = new Downloads(root, http);
+        mobile.Open(relocated);
+        var moved = mobile.Items.Single();
+        if (!moved.Ready || moved.Folder != movedFolder || moved.Video != Path.Combine(movedFolder, "test.mkv"))
+            throw new Exception("Přesun knihovny po aktualizaci iOS");
+        await mobile.Close();
+        Directory.Move(movedFolder, nextFolder.FullName);
+        Console.WriteLine("OK: přesun knihovny po aktualizaci iOS");
+
         File.Delete(Path.Combine(root, next.Id + ".torrent"));
         var missing = new Downloads(root, http);
         missing.Open();
