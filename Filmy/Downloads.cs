@@ -14,7 +14,7 @@ public sealed class Downloads(string root, HttpClient http, SkTorrent? sk = null
     public List<Movie> Items { get; } = [];
     string Metadata(Movie m) => Path.Combine(root, m.Id + ".torrent");
 
-    public void Open()
+    public void Open(string? mobileRoot = null)
     {
         db.Open();
         using var cmd = db.CreateCommand();
@@ -40,9 +40,21 @@ public sealed class Downloads(string root, HttpClient http, SkTorrent? sk = null
             var m = new Movie(new(rows.GetString(1), rows.GetString(2), "")) { Id = id, Folder = rows.GetString(3),
                 TorrentKey = rows.IsDBNull(6) ? null : rows.GetString(6) };
             if (!rows.IsDBNull(5)) m.SizeBytes = rows.GetInt64(5);
-            if (!rows.IsDBNull(4) && File.Exists(rows.GetString(4)))
+            // iOS may move the application's container when installing an update.
+            var video = rows.IsDBNull(4) ? null : rows.GetString(4);
+            if (mobileRoot != null)
             {
-                m.Video = rows.GetString(4);
+                var oldFolder = m.Folder;
+                m.Folder = Path.Combine(mobileRoot, id);
+                if (video != null)
+                {
+                    var path = Path.GetFullPath(Path.GetRelativePath(oldFolder, video), m.Folder);
+                    video = path.StartsWith(m.Folder + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? path : null;
+                }
+            }
+            if (video != null && File.Exists(video))
+            {
+                m.Video = video;
                 m.Percent = 100;
                 if (m.SizeBytes == null)
                 {

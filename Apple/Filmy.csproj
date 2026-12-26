@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>cz.viking0001.babickafilms</ApplicationId>
+    <TrimMode>copy</TrimMode>
+    <UseInterpreter>true</UseInterpreter>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Filmy</RootNamespace>
+    <UseNativeHttpHandler>false</UseNativeHttpHandler>
+  </PropertyGroup>
+  <ItemGroup>
+    <BundleResource Include="../Filmy/Filmy.png" LogicalName="Placeholder.png" />
+    <Compile Include="../Filmy/Film.cs;../Filmy/Downloads.cs;../Filmy/Torznab.cs;../Filmy/Transfer.cs;../Filmy/SkTorrent.cs;../Filmy/PosterCatalog.cs" LinkBase="Shared" />
+    <PackageReference Include="AngleSharp" Version="1.11.3" />
+    <PackageReference Include="MonoTorrent" Version="3.0.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+</Project>

@@ -20,3 +20,20 @@ jobs:
           name: mac
           path: artifacts/apple/*.zip
           compression-level: 0
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+      - run: |
+          echo '{"sdk":{"version":"10.0.401"}}' > global.json
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          dotnet workload install ios --version 10.0.401
+      - run: bash Apple/ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: artifacts/apple/*.ipa
+          compression-level: 0
