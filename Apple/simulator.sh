@@ -4,12 +4,24 @@ device=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ && !done 
 test -n "$device"
 xcrun simctl bootstatus "$device" -b &
 boot=$!
-dotnet build Apple/Filmy.csproj -c Release -r iossimulator-x64
+rid=iossimulator-x64
+if [[ "$(uname -m)" == arm64 ]]; then rid=iossimulator-arm64; fi
+out=$(mktemp -d)
+dotnet build Apple/Filmy.csproj -c Release -r "$rid" -o "$out"
+test -x "$out/Filmy.app/Filmy"
 wait "$boot"
-xcrun simctl install "$device" Apple/bin/Debug/net10.0-ios/iossimulator-x64/Filmy.app
+xcrun simctl install "$device" "$out/Filmy.app"
 id=cz.viking0001.babickafilms
 pid=$(xcrun simctl launch "$device" "$id" | awk '{print $NF}')
-sleep 10
-kill -0 "$pid"
 folder=$(xcrun simctl get_app_container "$device" "$id" data)
-find "$folder" -name library.db | grep library.db
+for attempt in {1..30}; do
+  sleep 2
+  kill -0 "$pid"
+  if find "$folder" -name library.db | grep library.db; then
+    sleep 5
+    kill -0 "$pid"
+    exit 0
+  fi
+done
+echo "Knihovna se nevytvořila." >&2
+exit 1
